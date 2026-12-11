@@ -17,6 +17,12 @@
 	const img = dialog.querySelector('img')!;
 	const caption = dialog.querySelector('figcaption')!;
 	let items: HTMLElement[] = [];
+	// 文章图片的 EXIF：构建时生成，键是原图文件名（不含扩展名）
+	const exifData: Record<string, string> = JSON.parse(document.getElementById('exif-data')?.textContent || '{}');
+	const exifFor = (src: string) => {
+		const stem = decodeURIComponent(src.split('/').pop() ?? '').split('.')[0];
+		return exifData[stem];
+	};
 	let index = 0;
 
 	// 相册里用 <a data-lightbox href=大图>，文章里直接是 <img>
@@ -30,7 +36,10 @@
 		if (el instanceof HTMLImageElement) {
 			img.src = el.currentSrc || el.src;
 			img.alt = el.alt;
-			caption.textContent = el.alt;
+			caption.innerHTML = '';
+			if (el.alt) caption.append(Object.assign(document.createElement('strong'), { textContent: el.alt }));
+			const exif = exifFor(el.src);
+			if (exif) caption.append(Object.assign(document.createElement('span'), { textContent: exif }));
 		} else {
 			img.src = (el as HTMLAnchorElement).href;
 			img.alt = el.dataset.title ?? '';

@@ -33,9 +33,9 @@ function fmtExposure(t?: number) {
 	return t >= 1 ? `${t}s` : `1/${Math.round(1 / t)}s`;
 }
 
-async function readExif(key: string) {
+export async function readExif(key: string) {
 	try {
-		const buf = await readFile(path.join(process.cwd(), key));
+		const buf = await readFile(path.isAbsolute(key) && !key.startsWith('/src/') ? key : path.join(process.cwd(), key));
 		const e = await exifr.parse(buf, [
 			'Make', 'Model', 'LensModel', 'FocalLength', 'FNumber', 'ExposureTime', 'ISO', 'DateTimeOriginal',
 		]);

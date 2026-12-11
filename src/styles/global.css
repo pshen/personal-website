@@ -7,7 +7,8 @@
 	--accent: #c2532d;
 	--code-bg: #f4f2ee;
 	--radius: 10px;
-	--content: 720px;
+	--content: 800px; /* 文字宽度：每行约 42–45 个汉字，读起来最舒服 */
+	--media: max(800px, 66.667vw); /* 图片、封面、代码块宽度：电脑上占屏幕宽度的 2/3 */
 	--wide: 1120px;
 	--font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
 		'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', Roboto, sans-serif;
@@ -45,8 +46,8 @@ body {
 	background: var(--bg);
 	color: var(--text);
 	font-family: var(--font);
-	font-size: 17px;
-	line-height: 1.8;
+	font-size: 17px; /* 手机 */
+	line-height: 1.85;
 	-webkit-font-smoothing: antialiased;
 }
 
@@ -57,6 +58,13 @@ a {
 a:hover {
 	text-decoration: underline;
 	text-underline-offset: 3px;
+}
+
+/* 电脑上字号更大：760px 的文字区域一行约 40 个汉字 */
+@media (min-width: 900px) {
+	body {
+		font-size: 19px;
+	}
 }
 
 img {
@@ -126,13 +134,19 @@ h4 {
 /* 文章图片：可以比正文略宽一点，点击放大 */
 .prose img {
 	display: block;
-	margin: 2em auto 0.6em;
+	position: relative;
+	left: 50%;
+	transform: translateX(-50%);
+	width: auto;
+	max-width: min(var(--media), 100vw - 40px);
+	margin: 2em 0 0.6em;
 	border-radius: var(--radius);
 	cursor: zoom-in;
 }
 /* 竖图不超过屏幕高度 */
 .prose img[data-astro-image] {
 	width: auto;
+	max-width: min(var(--media), 100vw - 40px);
 	max-height: 85vh;
 }
 /* 图片下一行的斜体文字当作图注 */
@@ -159,6 +173,9 @@ code {
 }
 pre.astro-code {
 	position: relative;
+	/* 代码块和图片一样宽，在文字区域里居中 */
+	width: min(var(--media), 100vw - 40px);
+	margin-left: calc(50% - min(var(--media), 100vw - 40px) / 2) !important;
 	padding: 1.1em 1.2em;
 	border-radius: var(--radius);
 	border: 1px solid var(--line);

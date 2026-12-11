@@ -14,6 +14,19 @@ const blog = defineCollection({
 			cover: image().optional(),
 			tags: z.array(z.string()).default([]),
 			draft: z.boolean().default(false),
+			// 从旧 WordPress 博客迁移过来的文章，记录原地址
+			originalUrl: z.string().url().optional(),
+			// 旧博客上的评论（只读存档）
+			comments: z
+				.array(
+					z.object({
+						author: z.string(),
+						date: z.coerce.date(),
+						content: z.string(),
+						replyTo: z.string().optional(),
+					}),
+				)
+				.default([]),
 		}),
 });
 

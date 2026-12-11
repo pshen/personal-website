@@ -2,6 +2,9 @@
 import { Image } from 'astro:assets';
 import { type CollectionEntry, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import { readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { readExif } from '../../photos';
 import { getPosts } from '../../posts';
 import { formatDate, readingTime, url } from '../../utils';
 
@@ -21,7 +24,20 @@ interface Props {
 
 const { post, newer, older } = Astro.props;
 const { Content } = await render(post);
-const { title, description, date, updated, cover, tags } = post.data;
+
+// 读取文章文件夹里每张照片的 EXIF，按文件名（不含扩展名）对应，供灯箱显示拍摄参数
+const exifMap: Record<string, string> = {};
+if (post.filePath) {
+	const dir = path.dirname(path.resolve(post.filePath));
+	const files = (await readdir(dir)).filter((f) => /\.(jpe?g|png|webp|avif|tiff?)$/i.test(f));
+	await Promise.all(
+		files.map(async (f) => {
+			const r = await readExif(path.join(dir, f));
+			if (r.exif) exifMap[f.replace(/\.[^.]+$/, '')] = r.exif;
+		}),
+	);
+}
+const { title, description, date, updated, cover, tags, originalUrl, comments } = post.data;
 ---
 
 <Base title={title} description={description} image={cover?.src}>
@@ -33,6 +49,9 @@ const { title, description, date, updated, cover, tags } = post.data;
 				{updated && <span> · 更新于 {formatDate(updated)}</span>}
 				<span> · 约 {readingTime(post.body)} 分钟</span>
 			</p>
+			{originalUrl && (
+				<p class="origin">本文最初发表于旧博客 <a href={originalUrl}>天空之城</a></p>
+			)}
 			{tags.length > 0 && (
 				<ul class="tags">
 					{tags.map((t) => (
@@ -45,12 +64,33 @@ const { title, description, date, updated, cover, tags } = post.data;
 		</header>
 
 		{cover && (
-			<Image class="cover" src={cover} alt="" width={1440} layout="constrained" priority />
+			<Image class="cover" src={cover} alt="" width={2200} layout="constrained" priority />
 		)}
 
 		<div class="prose">
 			<Content />
 		</div>
+		{Object.keys(exifMap).length > 0 && (
+			<script type="application/json" id="exif-data" set:html={JSON.stringify(exifMap)} />
+		)}
+
+		{comments.length > 0 && (
+			<section class="comments">
+				<h2>旧博客上的评论 <span class="muted">{comments.length}</span></h2>
+				<ol>
+					{comments.map((c) => (
+						<li>
+							<p class="c-meta">
+								<strong>{c.author}</strong>
+								{c.replyTo && <span class="muted"> 回复 {c.replyTo}</span>}
+								<time class="muted" datetime={c.date.toISOString()}> · {formatDate(c.date)}</time>
+							</p>
+							<p class="c-body">{c.content}</p>
+						</li>
+					))}
+				</ol>
+			</section>
+		)}
 	</article>
 
 	<nav class="pager">
@@ -77,15 +117,56 @@ const { title, description, date, updated, cover, tags } = post.data;
 		font-size: 2rem;
 		margin: 0 0 0.4rem;
 	}
+	.origin {
+		font-size: 0.82rem;
+		color: var(--muted);
+		margin: -0.4rem 0 0.8rem;
+	}
 	.meta {
 		color: var(--muted);
 		font-size: 0.88rem;
 		margin: 0 0 0.8rem;
 	}
 	article :global(.cover) {
+		display: block;
+		position: relative;
+		left: 50%;
+		transform: translateX(-50%);
+		width: min(var(--media), 100vw - 40px);
+		max-width: none;
+		max-height: 70vh;
+		object-fit: cover;
 		border-radius: var(--radius);
 		margin-bottom: 1rem;
-		width: 100%;
+	}
+	.comments {
+		margin-top: 3.5rem;
+		padding-top: 1.5rem;
+		border-top: 1px solid var(--line);
+	}
+	.comments h2 {
+		font-size: 1.05rem;
+		margin: 0 0 1rem;
+	}
+	.comments ol {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.comments li {
+		padding: 0.9rem 1.1rem;
+		background: var(--bg-soft);
+		border-radius: var(--radius);
+		margin-bottom: 0.7rem;
+	}
+	.c-meta {
+		margin: 0 0 0.3rem;
+		font-size: 0.88rem;
+	}
+	.c-body {
+		margin: 0;
+		font-size: 0.95rem;
+		white-space: pre-line;
 	}
 	.pager {
 		display: flex;
