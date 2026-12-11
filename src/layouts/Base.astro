@@ -1,0 +1,148 @@
+---
+import '../styles/global.css';
+import Lightbox from '../components/Lightbox.astro';
+import { AUTHOR, GITHUB_URL, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { url } from '../utils';
+
+interface Props {
+	title?: string;
+	description?: string;
+	image?: string;
+	wide?: boolean;
+}
+
+const { title, description = SITE_DESCRIPTION, image, wide = false } = Astro.props;
+const pageTitle = title ? `${title} · ${SITE_TITLE}` : SITE_TITLE;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const path = Astro.url.pathname;
+const nav = [
+	{ href: url('/blog/'), label: '文章' },
+	{ href: url('/photos/'), label: '相册' },
+	{ href: url('/tags/'), label: '标签' },
+	{ href: url('/about/'), label: '关于' },
+];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>{pageTitle}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
+		<link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href={url('/rss.xml')} />
+		<link rel="sitemap" href={url('/sitemap-index.xml')} />
+		<meta property="og:title" content={title ?? SITE_TITLE} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonical} />
+		{image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+		<meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+	</head>
+	<body>
+		<header class="site-header">
+			<div class={`container ${wide ? 'wide' : ''} header-inner`}>
+				<a class="brand" href={url('/')}>{SITE_TITLE}</a>
+				<nav>
+					{nav.map((n) => (
+						<a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>
+							{n.label}
+						</a>
+					))}
+				</nav>
+			</div>
+		</header>
+
+		<main class={`container ${wide ? 'wide' : ''}`}>
+			<slot />
+		</main>
+
+		<footer class="site-footer">
+			<div class={`container ${wide ? 'wide' : ''}`}>
+				<span>© {new Date().getFullYear()} {AUTHOR}</span>
+				<span>·</span>
+				<a href={url('/rss.xml')}>RSS</a>
+				<span>·</span>
+				<a href={GITHUB_URL}>GitHub</a>
+			</div>
+		</footer>
+
+		<Lightbox />
+
+		<script>
+			// 给每个代码块加“复制”按钮
+			document.querySelectorAll('pre.astro-code').forEach((pre) => {
+				const btn = document.createElement('button');
+				btn.className = 'copy-btn';
+				btn.type = 'button';
+				btn.textContent = '复制';
+				btn.addEventListener('click', async () => {
+					const code = pre.querySelector('code')?.innerText ?? '';
+					await navigator.clipboard.writeText(code);
+					btn.textContent = '已复制';
+					setTimeout(() => (btn.textContent = '复制'), 1500);
+				});
+				pre.appendChild(btn);
+			});
+		</script>
+	</body>
+</html>
+
+<style>
+	.site-header {
+		border-bottom: 1px solid var(--line);
+		margin-bottom: 3rem;
+	}
+	.header-inner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		height: 64px;
+	}
+	.brand {
+		font-weight: 700;
+		font-size: 1.05rem;
+		color: var(--text);
+		white-space: nowrap;
+	}
+	nav {
+		display: flex;
+		gap: 1.3rem;
+		font-size: 0.95rem;
+	}
+	nav a {
+		color: var(--muted);
+	}
+	nav a:hover,
+	nav a[aria-current='page'] {
+		color: var(--text);
+		text-decoration: none;
+	}
+	nav a[aria-current='page'] {
+		font-weight: 600;
+	}
+	main {
+		min-height: 60vh;
+	}
+	.site-footer .container {
+		display: flex;
+		gap: 0.5em;
+	}
+	.site-footer {
+		margin-top: 5rem;
+		padding: 2rem 0 3rem;
+		border-top: 1px solid var(--line);
+		color: var(--muted);
+		font-size: 0.88rem;
+	}
+	@media (max-width: 520px) {
+		nav {
+			gap: 0.9rem;
+		}
+		.brand {
+			font-size: 0.95rem;
+		}
+	}
+</style>

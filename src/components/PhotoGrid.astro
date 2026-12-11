@@ -1,0 +1,66 @@
+---
+import { getImage, Image } from 'astro:assets';
+import type { Photo } from '../photos';
+
+interface Props {
+	photos: Photo[];
+	columns?: number;
+}
+const { photos, columns = 3 } = Astro.props;
+
+// 点开后显示的大图：长边最多 2400px
+const items = await Promise.all(
+	photos.map(async (p) => {
+		const w = Math.min(2400, p.image.width);
+		const large = await getImage({ src: p.image, width: w, format: 'webp', quality: 85 });
+		return { ...p, large: large.src };
+	}),
+);
+---
+
+<div class="grid" style={`--cols:${columns}`}>
+	{items.map((p) => (
+		<a href={p.large} data-lightbox data-title={p.name.replace(/^\d+[-_. ]*/, '')} data-exif={p.exif}>
+			<Image
+				src={p.image}
+				alt={p.name}
+				width={800}
+				layout="constrained"
+				sizes={`(max-width: 640px) 50vw, ${Math.round(100 / columns)}vw`}
+			/>
+		</a>
+	))}
+</div>
+
+<style>
+	.grid {
+		columns: var(--cols);
+		column-gap: 10px;
+	}
+	a {
+		display: block;
+		margin-bottom: 10px;
+		break-inside: avoid;
+		border-radius: 6px;
+		overflow: hidden;
+		cursor: zoom-in;
+	}
+	a :global(img) {
+		display: block;
+		width: 100%;
+		height: auto;
+		transition: transform 0.4s ease, opacity 0.2s;
+	}
+	a:hover :global(img) {
+		transform: scale(1.025);
+	}
+	@media (max-width: 640px) {
+		.grid {
+			columns: 2;
+			column-gap: 6px;
+		}
+		a {
+			margin-bottom: 6px;
+		}
+	}
+</style>

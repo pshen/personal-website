@@ -1,0 +1,118 @@
+---
+import { Image } from 'astro:assets';
+import { type CollectionEntry, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getPosts } from '../../posts';
+import { formatDate, readingTime, url } from '../../utils';
+
+export async function getStaticPaths() {
+	const posts = await getPosts();
+	return posts.map((post, i) => ({
+		params: { slug: post.id },
+		props: { post, newer: posts[i - 1], older: posts[i + 1] },
+	}));
+}
+
+interface Props {
+	post: CollectionEntry<'blog'>;
+	newer?: CollectionEntry<'blog'>;
+	older?: CollectionEntry<'blog'>;
+}
+
+const { post, newer, older } = Astro.props;
+const { Content } = await render(post);
+const { title, description, date, updated, cover, tags } = post.data;
+---
+
+<Base title={title} description={description} image={cover?.src}>
+	<article>
+		<header class="post-header">
+			<h1>{title}</h1>
+			<p class="meta">
+				<time datetime={date.toISOString()}>{formatDate(date)}</time>
+				{updated && <span> · 更新于 {formatDate(updated)}</span>}
+				<span> · 约 {readingTime(post.body)} 分钟</span>
+			</p>
+			{tags.length > 0 && (
+				<ul class="tags">
+					{tags.map((t) => (
+						<li>
+							<a class="tag" href={url(`/tags/${t}/`)}>#{t}</a>
+						</li>
+					))}
+				</ul>
+			)}
+		</header>
+
+		{cover && (
+			<Image class="cover" src={cover} alt="" width={1440} layout="constrained" priority />
+		)}
+
+		<div class="prose">
+			<Content />
+		</div>
+	</article>
+
+	<nav class="pager">
+		{older ? (
+			<a href={url(`/blog/${older.id}/`)}>
+				<span class="muted">← 上一篇</span>
+				{older.data.title}
+			</a>
+		) : <span />}
+		{newer && (
+			<a class="next" href={url(`/blog/${newer.id}/`)}>
+				<span class="muted">下一篇 →</span>
+				{newer.data.title}
+			</a>
+		)}
+	</nav>
+</Base>
+
+<style>
+	.post-header {
+		margin-bottom: 2rem;
+	}
+	h1 {
+		font-size: 2rem;
+		margin: 0 0 0.4rem;
+	}
+	.meta {
+		color: var(--muted);
+		font-size: 0.88rem;
+		margin: 0 0 0.8rem;
+	}
+	article :global(.cover) {
+		border-radius: var(--radius);
+		margin-bottom: 1rem;
+		width: 100%;
+	}
+	.pager {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-top: 4rem;
+		padding-top: 1.5rem;
+		border-top: 1px solid var(--line);
+	}
+	.pager a {
+		display: flex;
+		flex-direction: column;
+		max-width: 48%;
+		font-weight: 600;
+		line-height: 1.5;
+	}
+	.pager span.muted {
+		font-weight: 400;
+		font-size: 0.82rem;
+	}
+	.pager .next {
+		text-align: right;
+		margin-left: auto;
+	}
+	@media (max-width: 520px) {
+		h1 {
+			font-size: 1.6rem;
+		}
+	}
+</style>

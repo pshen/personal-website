@@ -1,0 +1,92 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { formatDate, url } from '../utils';
+
+interface Props {
+	posts: CollectionEntry<'blog'>[];
+}
+const { posts } = Astro.props;
+---
+
+<ul class="post-list">
+	{posts.map((post) => (
+		<li>
+			<a class="item" href={url(`/blog/${post.id}/`)}>
+				<div class="text">
+					<time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+					<h3>
+						{post.data.draft && <span class="draft">草稿</span>}
+						{post.data.title}
+					</h3>
+					{post.data.description && <p>{post.data.description}</p>}
+				</div>
+				{post.data.cover && (
+					<Image class="thumb" src={post.data.cover} alt="" width={240} height={160} layout="fixed" fit="cover" />
+				)}
+			</a>
+		</li>
+	))}
+</ul>
+
+<style>
+	.post-list {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	li + li {
+		border-top: 1px solid var(--line);
+	}
+	.item {
+		display: flex;
+		gap: 1.5rem;
+		align-items: center;
+		justify-content: space-between;
+		padding: 1.4rem 0;
+		color: inherit;
+	}
+	.item:hover {
+		text-decoration: none;
+	}
+	.item:hover h3 {
+		color: var(--accent);
+	}
+	time {
+		font-size: 0.82rem;
+		color: var(--muted);
+	}
+	h3 {
+		margin: 0.15rem 0 0.3rem;
+		font-size: 1.15rem;
+		transition: color 0.15s;
+	}
+	p {
+		margin: 0;
+		color: var(--muted);
+		font-size: 0.93rem;
+		line-height: 1.6;
+	}
+	.item :global(.thumb) {
+		flex: none;
+		width: 120px;
+		height: 80px;
+		object-fit: cover;
+		border-radius: 8px;
+	}
+	.draft {
+		font-size: 0.7rem;
+		background: var(--accent);
+		color: white;
+		padding: 0.1em 0.5em;
+		border-radius: 4px;
+		margin-right: 0.5em;
+		vertical-align: middle;
+	}
+	@media (max-width: 520px) {
+		.item :global(.thumb) {
+			width: 84px;
+			height: 64px;
+		}
+	}
+</style>

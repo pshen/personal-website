@@ -1,0 +1,160 @@
+---
+// 全站通用的图片灯箱：点击文章里的图片或相册里的照片即可放大，左右键切换，Esc 关闭
+---
+
+<dialog id="lightbox" aria-label="图片预览">
+	<button class="lb-close" type="button" aria-label="关闭">×</button>
+	<button class="lb-prev" type="button" aria-label="上一张">‹</button>
+	<figure>
+		<img alt="" />
+		<figcaption></figcaption>
+	</figure>
+	<button class="lb-next" type="button" aria-label="下一张">›</button>
+</dialog>
+
+<script>
+	const dialog = document.getElementById('lightbox') as HTMLDialogElement;
+	const img = dialog.querySelector('img')!;
+	const caption = dialog.querySelector('figcaption')!;
+	let items: HTMLElement[] = [];
+	let index = 0;
+
+	// 相册里用 <a data-lightbox href=大图>，文章里直接是 <img>
+	const collect = () => [
+		...document.querySelectorAll<HTMLElement>('[data-lightbox], .prose img'),
+	];
+
+	function show(i: number) {
+		index = (i + items.length) % items.length;
+		const el = items[index];
+		if (el instanceof HTMLImageElement) {
+			img.src = el.currentSrc || el.src;
+			img.alt = el.alt;
+			caption.textContent = el.alt;
+		} else {
+			img.src = (el as HTMLAnchorElement).href;
+			img.alt = el.dataset.title ?? '';
+			caption.innerHTML = '';
+			if (el.dataset.title) caption.append(Object.assign(document.createElement('strong'), { textContent: el.dataset.title }));
+			if (el.dataset.exif) caption.append(Object.assign(document.createElement('span'), { textContent: el.dataset.exif }));
+		}
+		dialog.classList.toggle('single', items.length < 2);
+	}
+
+	document.addEventListener('click', (e) => {
+		const target = (e.target as HTMLElement).closest<HTMLElement>('[data-lightbox], .prose img');
+		if (!target || e.metaKey || e.ctrlKey) return;
+		e.preventDefault();
+		items = collect();
+		show(items.indexOf(target));
+		dialog.showModal();
+	});
+
+	dialog.querySelector('.lb-prev')!.addEventListener('click', () => show(index - 1));
+	dialog.querySelector('.lb-next')!.addEventListener('click', () => show(index + 1));
+	dialog.querySelector('.lb-close')!.addEventListener('click', () => dialog.close());
+	dialog.addEventListener('click', (e) => {
+		if (e.target === dialog || e.target === dialog.querySelector('figure')) dialog.close();
+	});
+	dialog.addEventListener('keydown', (e) => {
+		if (e.key === 'ArrowLeft') show(index - 1);
+		if (e.key === 'ArrowRight') show(index + 1);
+	});
+	// 手机左右滑动切换
+	let startX = 0;
+	dialog.addEventListener('touchstart', (e) => (startX = e.touches[0].clientX), { passive: true });
+	dialog.addEventListener('touchend', (e) => {
+		const dx = e.changedTouches[0].clientX - startX;
+		if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
+	});
+	dialog.addEventListener('close', () => img.removeAttribute('src'));
+</script>
+
+<style>
+	dialog {
+		width: 100vw;
+		height: 100dvh;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: #0b0b0b;
+		color: #ddd;
+	}
+	dialog::backdrop {
+		background: #0b0b0b;
+	}
+	dialog[open] {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	figure {
+		margin: 0;
+		width: 100%;
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: 3rem 4rem 1.5rem;
+		gap: 0.8rem;
+	}
+	img {
+		max-width: 100%;
+		max-height: calc(100dvh - 8rem);
+		object-fit: contain;
+		border-radius: 4px;
+	}
+	figcaption {
+		font-size: 0.85rem;
+		text-align: center;
+		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
+		color: #bbb;
+	}
+	figcaption :global(span) {
+		color: #888;
+		font-family: var(--mono);
+		font-size: 0.78rem;
+	}
+	button {
+		position: absolute;
+		background: none;
+		border: 0;
+		color: #ccc;
+		font-size: 2.6rem;
+		line-height: 1;
+		cursor: pointer;
+		padding: 0.5rem 1rem;
+		z-index: 1;
+	}
+	button:hover {
+		color: #fff;
+	}
+	.lb-close {
+		top: 0.5rem;
+		right: 0.5rem;
+	}
+	.lb-prev {
+		left: 0.3rem;
+	}
+	.lb-next {
+		right: 0.3rem;
+	}
+	dialog.single .lb-prev,
+	dialog.single .lb-next {
+		display: none;
+	}
+	@media (max-width: 640px) {
+		figure {
+			padding: 3rem 0.5rem 1rem;
+		}
+		.lb-prev,
+		.lb-next {
+			display: none;
+		}
+	}
+</style>

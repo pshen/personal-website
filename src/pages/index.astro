@@ -1,0 +1,73 @@
+---
+import PhotoGrid from '../components/PhotoGrid.astro';
+import PostList from '../components/PostList.astro';
+import { SITE_DESCRIPTION } from '../consts';
+import Base from '../layouts/Base.astro';
+import { getAlbums } from '../photos';
+import { getPosts } from '../posts';
+import { url } from '../utils';
+
+const posts = (await getPosts()).slice(0, 5);
+const albums = await getAlbums();
+const recentPhotos = albums.flatMap((a) => a.photos).slice(0, 6);
+---
+
+<Base>
+	<section class="intro">
+		<h1>你好，我是 Chenjun 👋</h1>
+		<p>{SITE_DESCRIPTION}在这里记录拍下的风景、折腾过的代码，以及觉得有意思的新技术。</p>
+	</section>
+
+	<section>
+		<div class="section-head">
+			<h2>最新文章</h2>
+			<a href={url('/blog/')}>全部 →</a>
+		</div>
+		<PostList posts={posts} />
+	</section>
+
+	{recentPhotos.length > 0 && (
+		<section>
+			<div class="section-head">
+				<h2>最近的照片</h2>
+				<a href={url('/photos/')}>相册 →</a>
+			</div>
+			<PhotoGrid photos={recentPhotos} />
+		</section>
+	)}
+</Base>
+
+<style>
+	.intro {
+		margin-bottom: 3.5rem;
+	}
+	.intro h1 {
+		font-size: 2.1rem;
+		margin: 0 0 0.6rem;
+	}
+	.intro p {
+		color: var(--muted);
+		font-size: 1.08rem;
+		margin: 0;
+	}
+	section + section {
+		margin-top: 3.5rem;
+	}
+	.section-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		border-bottom: 1px solid var(--line);
+		margin-bottom: 0.5rem;
+	}
+	.section-head h2 {
+		font-size: 1.05rem;
+		margin: 0 0 0.6rem;
+	}
+	.section-head a {
+		font-size: 0.9rem;
+	}
+	section:last-child .section-head {
+		margin-bottom: 1.2rem;
+	}
+</style>

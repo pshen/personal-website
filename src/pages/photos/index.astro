@@ -1,0 +1,60 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import { getAlbums } from '../../photos';
+import { url } from '../../utils';
+
+const albums = await getAlbums();
+---
+
+<Base title="相册" wide>
+	<h1>相册</h1>
+	<p class="muted">{albums.reduce((n, a) => n + a.photos.length, 0)} 张照片 · {albums.length} 个相册</p>
+
+	<div class="albums">
+		{albums.map((a) => (
+			<a class="album" href={url(`/photos/${a.slug}/`)}>
+				<Image src={a.photos[0].image} alt="" width={720} height={480} fit="cover" layout="constrained" />
+				<div class="info">
+					<strong>{a.title}</strong>
+					<span>{a.name.match(/^\d{4}[-_.]?\d{0,2}/)?.[0] ?? ''} · {a.photos.length} 张</span>
+				</div>
+			</a>
+		))}
+	</div>
+</Base>
+
+<style>
+	.albums {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+		gap: 1.5rem;
+		margin-top: 2rem;
+	}
+	.album {
+		color: inherit;
+	}
+	.album:hover {
+		text-decoration: none;
+	}
+	.album :global(img) {
+		width: 100%;
+		aspect-ratio: 3 / 2;
+		object-fit: cover;
+		border-radius: var(--radius);
+		transition: opacity 0.2s;
+	}
+	.album:hover :global(img) {
+		opacity: 0.88;
+	}
+	.info {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		margin-top: 0.5rem;
+	}
+	.info span {
+		color: var(--muted);
+		font-size: 0.85rem;
+	}
+</style>

@@ -1,0 +1,35 @@
+---
+import PostList from '../../components/PostList.astro';
+import Base from '../../layouts/Base.astro';
+import { getPosts } from '../../posts';
+
+const posts = await getPosts();
+// 按年份分组
+const byYear = Object.entries(
+	posts.reduce<Record<string, typeof posts>>((acc, p) => {
+		const y = String(p.data.date.getFullYear());
+		(acc[y] ||= []).push(p);
+		return acc;
+	}, {}),
+).sort(([a], [b]) => Number(b) - Number(a));
+---
+
+<Base title="文章">
+	<h1>文章</h1>
+	<p class="muted">共 {posts.length} 篇</p>
+	{byYear.map(([year, list]) => (
+		<section>
+			<h2 class="year">{year}</h2>
+			<PostList posts={list} />
+		</section>
+	))}
+</Base>
+
+<style>
+	.year {
+		margin: 2.5rem 0 0;
+		font-size: 1rem;
+		color: var(--muted);
+		font-weight: 600;
+	}
+</style>
